@@ -1,14 +1,21 @@
 export type EnvironmentName =
   'sprint1' | 'sprint2' | 'sprint3' | 'sprint4' | 'sprint5' | 'buggy' | 'local';
 
-interface EnvConfig {
+interface EnvUrls {
   baseURL: string;
   apiURL: string;
 }
 
+export interface EnvConfig extends EnvUrls {
+  customerEmail: string;
+  customerPassword: string;
+  adminEmail: string;
+  adminPassword: string;
+}
+
 const DOMAIN = 'practicesoftwaretesting.com';
 
-const ENVIRONMENTS: Record<EnvironmentName, EnvConfig> = {
+const ENVIRONMENTS: Record<EnvironmentName, EnvUrls> = {
   sprint1: {
     baseURL: `https://v1.${DOMAIN}`,
     apiURL: `https://api-v1.${DOMAIN}`,
@@ -39,6 +46,16 @@ const ENVIRONMENTS: Record<EnvironmentName, EnvConfig> = {
   },
 };
 
+function requireEnv(name: string): string {
+  const value = process.env[name]?.trim();
+  if (!value) {
+    throw new Error(
+      `Missing required environment variable: ${name}. Copy .env.example to .env and populate all credentials.`
+    );
+  }
+  return value;
+}
+
 const currentEnv = (process.env.TEST_ENV as EnvironmentName) || 'sprint5';
 
 if (!ENVIRONMENTS[currentEnv]) {
@@ -47,4 +64,10 @@ if (!ENVIRONMENTS[currentEnv]) {
   );
 }
 
-export const ENV = ENVIRONMENTS[currentEnv];
+export const ENV: EnvConfig = {
+  ...ENVIRONMENTS[currentEnv],
+  customerEmail: requireEnv('CUSTOMER_EMAIL'),
+  customerPassword: requireEnv('CUSTOMER_PASSWORD'),
+  adminEmail: requireEnv('ADMIN_EMAIL'),
+  adminPassword: requireEnv('ADMIN_PASSWORD'),
+};
