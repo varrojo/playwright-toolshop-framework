@@ -34,26 +34,28 @@ test.describe('Toolshop Critical E2E & Accessibility Journeys', () => {
     { tag: ['@e2e'] },
     async ({ contactPage }) => {
       await contactPage.goto();
+      await expect(contactPage.contactForm).toContainText(/please fill out this form/i);
       await contactPage.submitEmpty();
 
       await expect(contactPage.contactForm).toMatchAriaSnapshot(`
-        - form:
-          - text: First name
-          - textbox "First name"
-          - text: First name is required
-          - text: Last name
-          - textbox "Last name"
-          - text: Last name is required
-          - text: Email address
-          - textbox "Email address"
-          - text: Email is required
-          - text: Subject
-          - combobox "Subject"
-          - text: Subject is required
-          - text: Message
-          - textbox "Message"
-          - text: Message is required
-          - button "Send"
+        - text: /Hello .+, please fill out this form to submit your message\\. Subject/
+        - combobox "Subject":
+          - option "Customer service"
+          - option "Webmaster"
+          - option "Return"
+          - option "Payments"
+          - option "Warranty"
+          - option "Status of my order"
+        - alert: Subject is required
+        - text: Message *
+        - textbox "Message *"
+        - alert: Message is required
+        - text: Attachment
+        - button "Attachment"
+        - text: Only files with the
+        - strong: txt
+        - text: extension are allowed, and files must be 0kb.
+        - button "Send"
       `);
     }
   );
