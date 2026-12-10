@@ -1,3 +1,5 @@
+import 'dotenv/config';
+
 export type EnvironmentName =
   'sprint1' | 'sprint2' | 'sprint3' | 'sprint4' | 'sprint5' | 'buggy' | 'local';
 
