@@ -1,0 +1,23 @@
+{
+  "name": "playwright-toolshop-framework",
+  "version": "1.0.0",
+  "description": "Enterprise-grade Playwright (TypeScript) E2E &amp; API automation framework showcasing custom fixtures, Project Dependencies, API data seeding, and GitHub Actions PR burn-in gates.",
+  "main": "index.js",
+  "scripts": {},
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/varrojo/playwright-toolshop-framework.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/varrojo/playwright-toolshop-framework/issues"
+  },
+  "homepage": "https://github.com/varrojo/playwright-toolshop-framework#readme",
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^26.6.11"
+  }
+}
