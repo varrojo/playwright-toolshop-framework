@@ -1,27 +1,96 @@
-name: Playwright Tests
+name: Playwright Enterprise CI
+
 on:
   push:
-    branches: [main, master]
+    branches: [main, develop]
   pull_request:
-    branches: [main, master]
+    branches: [main, develop]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TEST_ENV: sprint5
+  CUSTOMER_EMAIL: ${{ secrets.CUSTOMER_EMAIL }}
+  CUSTOMER_PASSWORD: ${{ secrets.CUSTOMER_PASSWORD }}
+  ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
+  ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+
 jobs:
-  test:
-    timeout-minutes: 60
+  static-governance:
+    name: Static Analysis (Format, Lint & Typecheck)
+    timeout-minutes: 10
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: lts/*
+          cache: npm
       - name: Install dependencies
         run: npm ci
-      - name: Install Playwright Browsers
-        run: npx playwright install --with-deps
-      - name: Run Playwright tests
-        run: npx playwright test
-      - uses: actions/upload-artifact@v4
+      - name: Check code formatting
+        run: npm run format:check
+      - name: Run ESLint governance rules
+        run: npm run lint
+      - name: Run TypeScript type check
+        run: npx tsc --noEmit
+
+  regression-suite:
+    name: Full E2E & API Regression Suite
+    needs: static-governance
+    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run full test suite (setup -> api & e2e -> cleanup)
+        run: npm test
+      - name: Upload Playwright HTML Report
+        uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
-          name: playwright-report
+          name: playwright-report-regression
           path: playwright-report/
-          retention-days: 30
+          retention-days: 14
+      - name: Upload Failure Traces
+        uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: test-results-traces
+          path: test-results/
+          retention-days: 14
+
+  pr-burn-in-gate:
+    name: PR Burn-in Flake Gate (5x Repeat, 0 Retries)
+    if: github.event_name == 'pull_request'
+    needs: regression-suite
+    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run @smoke burn-in stability check
+        run: npx playwright test --grep @smoke --repeat-each=5 --retries=0
+      - name: Upload Burn-in Report on Failure
+        uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report-burn-in
+          path: playwright-report/
+          retention-days: 14
