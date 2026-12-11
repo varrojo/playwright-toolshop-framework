@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  TEST_ENV: sprint5
+  TEST_ENV: ${{ secrets.TEST_ENV || 'sprint5' }}
   CUSTOMER_EMAIL: ${{ secrets.CUSTOMER_EMAIL }}
   CUSTOMER_PASSWORD: ${{ secrets.CUSTOMER_PASSWORD }}
   ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
@@ -23,8 +23,8 @@ jobs:
     timeout-minutes: 10
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: lts/*
           cache: npm
@@ -43,8 +43,8 @@ jobs:
     timeout-minutes: 30
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: lts/*
           cache: npm
@@ -55,18 +55,20 @@ jobs:
       - name: Run full test suite (setup -> api & e2e -> cleanup)
         run: npm test
       - name: Upload Playwright HTML Report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         if: ${{ !cancelled() }}
         with:
           name: playwright-report-regression
           path: playwright-report/
+          if-no-files-found: ignore
           retention-days: 14
       - name: Upload Failure Traces
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         if: failure()
         with:
           name: test-results-traces
           path: test-results/
+          if-no-files-found: ignore
           retention-days: 14
 
   pr-burn-in-gate:
@@ -76,8 +78,8 @@ jobs:
     timeout-minutes: 30
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: lts/*
           cache: npm
@@ -88,9 +90,10 @@ jobs:
       - name: Run @smoke burn-in stability check
         run: npx playwright test --grep @smoke --repeat-each=5 --retries=0
       - name: Upload Burn-in Report on Failure
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         if: failure()
         with:
           name: playwright-report-burn-in
           path: playwright-report/
+          if-no-files-found: ignore
           retention-days: 14
