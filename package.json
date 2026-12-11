@@ -8,6 +8,7 @@
     "test:smoke": "playwright test --grep @smoke",
     "test:api": "playwright test --project=api-checks",
     "test:e2e": "playwright test --project=chromium-customer",
+    "test:burn-in": "playwright test --grep @smoke --repeat-each=5 --retries=0",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
